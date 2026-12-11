@@ -59,7 +59,7 @@ See https://help.github.com/articles/searching-repositories/ for more details ab
 Search target repos based on a GitLab search.
 
 If you are using the _public_ version of GitLab, search is done via the Global "projects" scope.
-See https://docs.gitlab.com/ce/api/search.html#scope-projects for more information on the search syntax. For example
+See https://docs.gitlab.com/api/search/#scope-projects for more information on the search syntax. For example
 
 $ mp init "mp-test-1"
 
