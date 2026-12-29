@@ -73,18 +73,24 @@ func printStatus(repos []lib.Repo) {
 	out := tabWriterWithDefaults()
 	fmt.Fprintln(out, joinWithTab("REPO", "STATUS", "DETAILS"))
 	for _, r := range repos {
-		status, details := getRepoStatus(r)
-		d2 := strings.TrimSpace(details)
-		d3 := strings.Join(strings.Split(d2, "\n"), " ")
-		if len(d3) > 150 {
-			d3 = d3[:150] + "..."
+		status, details, failure := getRepoStatus(r)
+		fmt.Fprintln(out, joinWithTab(r.Name, status, formatStatusDetails(details)))
+		if failure != "" {
+			fmt.Fprintln(out, joinWithTab("", "", formatStatusDetails(failure)))
 		}
-		fmt.Fprintln(out, joinWithTab(r.Name, status, d3))
 	}
 	out.Flush()
 }
 
-func getRepoStatus(repo lib.Repo) (status, details string) {
+func formatStatusDetails(details string) string {
+	line := strings.ReplaceAll(strings.TrimSpace(details), "\n", " ")
+	if len(line) > 150 {
+		return line[:150] + "..."
+	}
+	return line
+}
+
+func getRepoStatus(repo lib.Repo) (status, details, failure string) {
 	repoName := repo.Name
 	status = "initialized"
 	details = ""
@@ -94,7 +100,7 @@ func getRepoStatus(repo lib.Repo) (status, details string) {
 	}
 	if !(loadJSON(outputPath(repoName, "clone"), &cloneOutput) == nil && cloneOutput.Success) {
 		if cloneOutput.Error != "" {
-			details = color.RedString("(clone error) ") + cloneOutput.Error
+			failure = color.RedString("(clone error) ") + cloneOutput.Error
 		}
 		return
 	}
@@ -106,7 +112,7 @@ func getRepoStatus(repo lib.Repo) (status, details string) {
 	}
 	if !(loadJSON(outputPath(repoName, "plan"), &planOutput) == nil && planOutput.Success) {
 		if planOutput.Error != "" {
-			details = color.RedString("(plan error) ") + planOutput.Error
+			failure = color.RedString("(plan error) ") + planOutput.Error
 		}
 		return
 	}
@@ -125,7 +131,7 @@ func getRepoStatus(repo lib.Repo) (status, details string) {
 	}
 	if !(loadJSON(outputPath(repoName, "push"), &pushOutput) == nil && pushOutput.Success) {
 		if pushOutput.Error != "" {
-			details = color.RedString("(push error) ") + pushOutput.Error
+			failure = color.RedString("(push error) ") + pushOutput.Error
 		}
 		return
 	}
@@ -139,7 +145,7 @@ func getRepoStatus(repo lib.Repo) (status, details string) {
 	// check PR was merged
 	if !(loadJSON(outputPath(repoName, "merge"), &mergeOutput) == nil && mergeOutput.Success) {
 		if mergeOutput.Error != "" {
-			details = color.RedString("(merge error) ") + mergeOutput.Error
+			failure = color.RedString("(merge error) ") + mergeOutput.Error
 		}
 		return
 	}
